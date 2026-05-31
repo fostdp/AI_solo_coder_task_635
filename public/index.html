@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>无人机旋翼气动噪声模拟</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>无人机旋翼气动噪声模拟系统</h1>
+            <p class="subtitle">基于简化FW-H方程和叶片涡模型的实时噪声模拟</p>
+        </header>
+
+        <div class="main-content">
+            <div class="left-panel">
+                <div class="panel-section">
+                    <h2>控制参数</h2>
+                    <div class="param-group">
+                        <label>配置名称</label>
+                        <input type="text" id="configName" value="自定义配置">
+                    </div>
+                    <div class="param-group">
+                        <label>桨叶数量: <span id="numBladesValue">2</span></label>
+                        <input type="range" id="numBlades" min="2" max="6" step="1" value="2">
+                    </div>
+                    <div class="param-group">
+                        <label>旋翼半径 (m): <span id="radiusValue">0.15</span></label>
+                        <input type="range" id="radius" min="0.05" max="0.5" step="0.01" value="0.15">
+                    </div>
+                    <div class="param-group">
+                        <label>转速 (RPM): <span id="rpmValue">3000</span></label>
+                        <input type="range" id="rpm" min="500" max="8000" step="100" value="3000">
+                    </div>
+                    <div class="param-group">
+                        <label>桨距角 (°): <span id="pitchValue">10</span></label>
+                        <input type="range" id="pitch" min="0" max="30" step="0.5" value="10">
+                    </div>
+                    <div class="param-group">
+                        <label>弦长 (m): <span id="chordValue">0.02</span></label>
+                        <input type="range" id="chord" min="0.005" max="0.05" step="0.001" value="0.02">
+                    </div>
+                    <div class="param-group">
+                        <label>升力系数: <span id="liftCoeffValue">0.80</span></label>
+                        <input type="range" id="liftCoeff" min="0.1" max="1.5" step="0.05" value="0.8">
+                    </div>
+                    <div class="param-group">
+                        <label>前飞速度 (m/s): <span id="forwardVelValue">0</span></label>
+                        <input type="range" id="forwardVel" min="0" max="50" step="1" value="0">
+                    </div>
+                    <div class="param-group">
+                        <label>后缘厚度 (mm): <span id="teThicknessValue">1.0</span></label>
+                        <input type="range" id="teThickness" min="0.1" max="5" step="0.1" value="1">
+                    </div>
+                    <div class="button-group">
+                        <button id="saveConfig" class="btn btn-primary">保存配置</button>
+                        <button id="loadConfig" class="btn">加载配置</button>
+                        <button id="takeSnapshot" class="btn btn-success">保存快照</button>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h2>观测点</h2>
+                    <div class="param-group">
+                        <label>X (m): <span id="obsXValue">1.0</span></label>
+                        <input type="range" id="obsX" min="-5" max="5" step="0.1" value="1">
+                    </div>
+                    <div class="param-group">
+                        <label>Y (m): <span id="obsYValue">0.0</span></label>
+                        <input type="range" id="obsY" min="-5" max="5" step="0.1" value="0">
+                    </div>
+                    <div class="param-group">
+                        <label>Z (m): <span id="obsZValue">1.0</span></label>
+                        <input type="range" id="obsZ" min="-5" max="5" step="0.1" value="1">
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h2>噪声结果</h2>
+                    <div class="result-display">
+                        <div class="result-item">
+                            <span class="result-label">声压级 (SPL)</span>
+                            <span class="result-value" id="splResult">-- dB</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">基频 (BPF)</span>
+                            <span class="result-value" id="freqResult">-- Hz</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">指向性系数</span>
+                            <span class="result-value" id="dirResult">--</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">桨尖速度</span>
+                            <span class="result-value" id="tipSpeedResult">-- m/s</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">马赫数</span>
+                            <span class="result-value" id="machResult">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h2>显示设置</h2>
+                    <div class="checkbox-group">
+                        <label><input type="checkbox" id="showVortices" checked> 显示涡流</label>
+                        <label><input type="checkbox" id="showNoiseCloud" checked> 显示噪声云图</label>
+                        <label><input type="checkbox" id="showDirectivity" checked> 显示指向性</label>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h2>听觉化控制</h2>
+                    <div class="audio-controls">
+                        <button id="playAudio" class="btn btn-primary">🔊 播放噪声</button>
+                        <button id="stopAudio" class="btn">⏹ 停止播放</button>
+                    </div>
+                    <div class="param-group">
+                        <label>音量: <span id="volumeValue">50</span>%</label>
+                        <input type="range" id="volume" min="0" max="100" step="1" value="50">
+                    </div>
+                </div>
+            </div>
+
+            <div class="center-panel">
+                <div class="canvas-container">
+                    <canvas id="mainCanvas" width="800" height="600"></canvas>
+                    <div class="canvas-overlay">
+                        <div class="view-controls">
+                            <button id="viewTop" class="btn-sm">俯视图</button>
+                            <button id="viewSide" class="btn-sm active">侧视图</button>
+                            <button id="view3d" class="btn-sm">3D视图</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="bottom-panels">
+                    <div class="directivity-container">
+                        <h3>噪声指向性图</h3>
+                        <canvas id="directivityCanvas" width="300" height="300"></canvas>
+                    </div>
+                    <div class="spectrum-container">
+                        <h3>声压频谱</h3>
+                        <canvas id="spectrumCanvas" width="400" height="250"></canvas>
+                    </div>
+                    <div class="octave-container">
+                        <h3>倍频程分析</h3>
+                        <canvas id="octaveCanvas" width="400" height="250"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-panel">
+                <div class="panel-section">
+                    <h2>已保存配置</h2>
+                    <div id="savedConfigs" class="list-container"></div>
+                </div>
+                <div class="panel-section">
+                    <h2>噪声快照</h2>
+                    <div id="snapshots" class="list-container"></div>
+                </div>
+                <div class="panel-section noise-analysis-panel">
+                    <h2>降噪优化建议</h2>
+                    <div id="noiseAnalysis" class="analysis-container">
+                        <div class="analysis-summary">
+                            <div class="summary-item">
+                                <span class="summary-label">总声压级</span>
+                                <span class="summary-value" id="analysisSpl">-- dB</span>
+                            </div>
+                            <div class="summary-item">
+                                <span class="summary-label">主导噪声</span>
+                                <span class="summary-value" id="analysisDominant">--</span>
+                            </div>
+                        </div>
+                        <div id="suggestionsList" class="suggestions-list"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="configModal" class="modal hidden">
+        <div class="modal-content">
+            <h3>选择配置</h3>
+            <div id="configList" class="modal-list"></div>
+            <div class="modal-buttons">
+                <button id="closeModal" class="btn">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
